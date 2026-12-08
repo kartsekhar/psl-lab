@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const E=require('./scoring-engine.js');
+const boundaries=[[0,'Incel'],[1.0,'Incel'],[1.1,'Sub-3'],[2.9,'Sub-3'],[3.0,'LTN'],[3.9,'LTN'],[4.0,'MTN'],[4.9,'MTN'],[5.0,'HTN'],[5.9,'HTN'],[6.0,'Chadlite / Stacylite'],[6.9,'Chadlite / Stacylite'],[7.0,'Chad / Stacy'],[7.9,'Chad / Stacy'],[8.0,'True Adam / True Eve']];
+for(const [score,tier] of boundaries)assert.equal(E.tierFor(score),tier,`tier at ${score}`);
+const good=[{key:'harmony',score:7,raw:.8,confidence:'low'},{key:'jaw',score:7,raw:.9,confidence:'low'},{key:'eye',score:7,raw:.95,confidence:'low'},{key:'definition',score:7,raw:.8,confidence:'low'}];
+const same1=E.scoreGeometry(good),same2=E.scoreGeometry(good);assert.deepEqual(same1,same2,'deterministic output');assert.ok(same1.score<=6.2,'current geometry coverage cap prevents unsupported elite scores');
+const weak=[{key:'harmony',score:3,confidence:'low'},{key:'jaw',score:9.8,confidence:'low'},{key:'eye',score:3,confidence:'low'},{key:'definition',score:3,confidence:'low'}];assert.ok(E.scoreGeometry(weak).score<E.scoreGeometry(good).score,'one strong jaw cannot offset multiple weak categories');
+assert.equal(E.scoreGeometry([{key:'jaw',score:8,confidence:'low'}]).score,null,'insufficient data withheld');
+const p1=E.buildRecommendations({preferences:{hair:'yes',grooming:'solid',skin:'unknown',photo:'unknown'}});
+const p2=E.buildRecommendations({preferences:{hair:'no',grooming:'needs-work',skin:'concern',photo:'poor'}});
+assert.notDeepEqual(p1,p2,'preferences produce different recommendations');
+const foods=[{name:'Greek yogurt',dietary:['omnivore','vegetarian'],allergens:['milk','dairy']},{name:'Tofu',dietary:['vegan','vegetarian'],allergens:['soy']}];assert.deepEqual(E.filterFoods(foods,'vegan').map(x=>x.name),['Tofu'],'dietary filter excludes dairy for vegan users');assert.deepEqual(E.filterFoods(foods,'vegetarian',['dairy']).map(x=>x.name),['Tofu'],'explicit allergy/exclusion removes matching food');
+assert.ok(E.ceilingFor(null,{}).fixed.length===4,'fixed anatomy listed even when ceiling unavailable');
+const profiles=require('./reference-profiles.json').profiles;const match=E.compareToProfiles({widthHeight:.79,eyeRatio:1.01,jawRatio:.85,lowerRatio:.35,midfaceRatio:.36},profiles);assert.ok(match.length===4&&match[0].matched===5,'reference comparison reads bundled dataset values');
+const ceiling=E.ceilingFor(5.2,{hair:'yes',grooming:'needs-work',skin:'concern',photo:'poor'});assert.ok(ceiling.score<=6.8);assert.equal(E.tierFor(5.8),'HTN');assert.equal(E.tierFor(6.0),'Chadlite / Stacylite');
+console.log('PASS: tier boundaries, deterministic scoring, weak-feature penalty, missing data, personalized recommendations, dietary filtering, ceiling cap.');

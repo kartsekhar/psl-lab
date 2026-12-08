@@ -1,0 +1,13 @@
+{
+  "notice":"Approximate educational food examples, not individualized nutrient prescriptions. Values vary by brand, preparation, and serving size.",
+  "foods":[
+    {"name":"Eggs","serving":"2 large eggs","protein_g":12.6,"dietary":["omnivore","vegetarian"],"tags":["protein","breakfast"],"allergens":["egg"],"swap":["tofu scramble","beans"]},
+    {"name":"Firm tofu","serving":"150 g","protein_g":18,"dietary":["vegetarian","vegan"],"tags":["protein","soy"],"allergens":["soy"],"swap":["tempeh","lentils"]},
+    {"name":"Lentils","serving":"1 cup cooked","protein_g":18,"dietary":["vegetarian","vegan"],"tags":["protein","fiber"],"swap":["beans","chickpeas"]},
+    {"name":"Greek yogurt","serving":"170 g plain","protein_g":17,"dietary":["omnivore","vegetarian","dairy"],"tags":["protein","dairy"],"allergens":["milk","dairy"],"swap":["fortified soy yogurt"]},
+    {"name":"Salmon","serving":"100 g cooked","protein_g":22,"dietary":["omnivore","pescatarian"],"tags":["protein","fish"],"allergens":["fish"],"swap":["tofu","beans"]},
+    {"name":"Edamame","serving":"1 cup cooked","protein_g":18,"dietary":["vegetarian","vegan"],"tags":["protein","soy"],"allergens":["soy"],"swap":["peas","chickpeas"]},
+    {"name":"Oats","serving":"1/2 cup dry","protein_g":5,"dietary":["omnivore","vegetarian","vegan"],"tags":["fiber","breakfast"],"allergens":[],"swap":["whole-grain toast"]},
+    {"name":"Blueberries","serving":"1 cup","protein_g":1.1,"dietary":["omnivore","vegetarian","vegan"],"tags":["fruit","fiber"],"swap":["strawberries","kiwi"]}
+  ]
+}

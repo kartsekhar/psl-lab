@@ -1,0 +1,12 @@
+{
+  "datasetType": "synthetic-demonstration-profiles",
+  "populationRepresentative": false,
+  "licensedReferenceImagesAvailable": false,
+  "notice": "These are invented numeric geometry profiles for testing UI and comparison logic only. They are not attractiveness standards, percentiles, or empirical population norms. No real-person images are included.",
+  "profiles": [
+    {"id":"synthetic-ltn","label":"Synthetic lower-range geometry","center":{"widthHeight":0.74,"eyeRatio":1.12,"jawRatio":0.78,"lowerRatio":0.38,"midfaceRatio":0.34},"spread":{"widthHeight":0.07,"eyeRatio":0.12,"jawRatio":0.10,"lowerRatio":0.06,"midfaceRatio":0.05}},
+    {"id":"synthetic-mtn","label":"Synthetic middle-range geometry","center":{"widthHeight":0.78,"eyeRatio":1.00,"jawRatio":0.84,"lowerRatio":0.35,"midfaceRatio":0.36},"spread":{"widthHeight":0.06,"eyeRatio":0.10,"jawRatio":0.09,"lowerRatio":0.05,"midfaceRatio":0.05}},
+    {"id":"synthetic-htn","label":"Synthetic higher-range geometry","center":{"widthHeight":0.81,"eyeRatio":0.94,"jawRatio":0.90,"lowerRatio":0.33,"midfaceRatio":0.37},"spread":{"widthHeight":0.05,"eyeRatio":0.08,"jawRatio":0.07,"lowerRatio":0.04,"midfaceRatio":0.04}},
+    {"id":"synthetic-chadlite","label":"Synthetic upper geometry example","center":{"widthHeight":0.83,"eyeRatio":0.90,"jawRatio":0.94,"lowerRatio":0.32,"midfaceRatio":0.38},"spread":{"widthHeight":0.04,"eyeRatio":0.07,"jawRatio":0.06,"lowerRatio":0.04,"midfaceRatio":0.04}}
+  ]
+}
