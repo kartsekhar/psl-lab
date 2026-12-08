@@ -190,7 +190,7 @@ html,body{background:#fff!important;color:#111}
 <div id="toast" class="toast"></div>
 
 <script type="module">
-import "./scoring-engine.js";
+import "./scoring-engine.js?v=4";
 const PSLEngine = window.PSLEngine;
 let referenceProfiles=[],foodDatabase=[];
 fetch("./reference-profiles.json").then(r=>r.json()).then(d=>{referenceProfiles=d.profiles||[];}).catch(()=>{});
@@ -453,8 +453,8 @@ $("analyzeBtn").addEventListener("click",async()=>{
    {key:"eye",score:geo.eye,raw:geo.eyeRatio,confidence:"low"}
   ]:[];
   const engine=PSLEngine.scoreGeometry(featureInputs);
-  // Good photos gain up to 1 point, poor ones can lose up to 3.
-  const score=engine.score==null||quality==null?engine.score:PSLEngine.displayedScore(Math.max(1,engine.score+(quality-.75)*4));
+  // Good photos gain up to 0.8 points, poor ones can lose up to 1.2.
+  const score=engine.score==null||quality==null?engine.score:PSLEngine.displayedScore(Math.max(1,engine.score+(quality-.6)*2));
   if(quality!=null)obs.push(`Photo quality: ${Math.round(quality*100)}/100 (changes the score).`);
   const ranked=(geo?[geo.definition,geo.harmony,geo.jaw,geo.eye]:[]).map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v);
   const carry=geo?labels[ranked[0].i]:"Unavailable",secondary=geo?labels[ranked[1].i]:"Unavailable",weak=geo?labels[ranked[ranked.length-1].i]:"Unavailable";
