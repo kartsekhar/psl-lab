@@ -21,12 +21,10 @@
     const weights=valid.map(f=>({key:f.key,weight:(base[f.key]||0)/total}));
     const mean=valid.reduce((s,f)=>s+f.score*(base[f.key]||0),0)/total;
     const weakest=Math.min(...valid.map(f=>f.score));
-    const consistencyPenalty=Math.max(0,5.5-weakest)*.18;
-    // Conservative ceiling: four rough geometry signals cannot justify 7–8 claims.
-    const coverageCap=valid.length===4?6.2:5.8;
-    const HARSHNESS=2.0; // points removed from every rating; raise for harsher scores
-    const score=displayedScore(clamp(mean*.80-consistencyPenalty,0,coverageCap)-HARSHNESS);
-    return {score,confidence:'low',coverage:valid.length,weights,components:valid.map(f=>({key:f.key,raw:f.raw??null,normalizedScore:Math.round(Math.max(0,f.score-HARSHNESS)*10)/10,confidence:f.confidence||'low'})),mean:Math.round(mean*100)/100,consistencyPenalty:Math.round(consistencyPenalty*100)/100,coverageCap,limitations:['Experimental geometry heuristic; not calibrated to a representative population.','Only available landmark-derived geometry contributes. Skin, contrast, grooming, and real-world presentation are not measured.','The current four-measurement pipeline caps the score at 6.2 to avoid unsupported elite-tier claims.']};
+    // Curve above 1 makes the scale harsher; raise the exponent (2) to be harsher still.
+    const consistencyPenalty=0, coverageCap=8;
+    const score=displayedScore(1+6.5*Math.pow(clamp(mean/10,0,1),2));
+    return {score,confidence:'low',coverage:valid.length,weights,components:valid.map(f=>({key:f.key,raw:f.raw??null,normalizedScore:Math.round(f.score*10)/10,confidence:f.confidence||'low'})),mean:Math.round(mean*100)/100,consistencyPenalty:Math.round(consistencyPenalty*100)/100,coverageCap,limitations:['Experimental geometry heuristic; not calibrated to a representative population.','Only available landmark-derived geometry contributes. Skin, contrast, grooming, and real-world presentation are not measured.','Targets are hand-picked for entertainment, not validated.']};
   }
   function ceilingFor(current, prefs){
     if(current==null)return {score:null,gain:null,areas:[],fixed:['Underlying bone structure','Natural eye spacing','Fundamental facial proportions','Genetic characteristics'],note:'A ceiling cannot be estimated without a current geometry score.'};
@@ -37,7 +35,7 @@
     if(p.skin==='concern')add('Skincare presentation','Limited',.12,'User selected a skin concern; no photo-based skin diagnosis.');
     if(p.photo==='poor')add('Photo presentation','Moderate',.12,'Lighting or angle was self-reported as improvable.');
     if(!areas.length)add('Actionable factors','Unknown',0,'No actionable presentation opportunities were identified from the optional inputs.');
-    const ceiling=displayedScore(Math.min(6.8,current+gain));
+    const ceiling=displayedScore(Math.min(8,current+gain));
     return {score:ceiling,gain:displayedScore(ceiling-current),areas,fixed:[ 'Underlying bone structure','Natural eye spacing','Fundamental facial proportions','Genetic characteristics' ],note:'Experimental scenario estimate, not a forecast or guarantee. Improvements are presentation-oriented and may not change the geometric score.'};
   }
   function priority(opportunity,confidence,actionability,relevance){return +(clamp(opportunity,0,1)*clamp(confidence,0,1)*clamp(actionability,0,1)*clamp(relevance,0,1)).toFixed(3);}

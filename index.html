@@ -255,8 +255,8 @@ const planHabits=['Keep a simple, gentle skincare routine; avoid adding multiple
 function renderNewPlan(){const d=JSON.parse(localStorage.getItem('psllab_redesign_plan')||'{}');$('newPlanList').innerHTML=planHabits.map((h,i)=>`<label class="plan-row ${d[i]?'done':''}"><input type="checkbox" data-plan="${i}" ${d[i]?'checked':''}/><span>${h}</span></label>`).join('');document.querySelectorAll('[data-plan]').forEach(c=>c.addEventListener('change',()=>{const state=JSON.parse(localStorage.getItem('psllab_redesign_plan')||'{}');state[c.dataset.plan]=c.checked;localStorage.setItem('psllab_redesign_plan',JSON.stringify(state));renderNewPlan();}));const n=Object.values(d).filter(Boolean).length,p=Math.round(n/planHabits.length*100);$('planPercent').textContent=p+'%';$('planCount').textContent=n+' / '+planHabits.length+' complete';$('planBar').style.width=p+'%';}
 const tierPics={'Incel':'incel','Sub-3':'sub3','LTN':'ltn','MTN':'mtn','HTN':'htn','Chadlite / Stacylite':'chadlite','Chad / Stacy':'chad','True Adam / True Eve':'trueadam'};
 function showResultPics(){const pic=(src,label)=>`<figure><img src="assets/${src}.png" alt="${label}"/><figcaption>${label}</figcaption></figure>`;let h='';if(analysis.score!=null&&tierPics[analysis.tier])h+=pic('tier-'+tierPics[analysis.tier],'Rank: '+analysis.tier);if(analysis.faceShape)h+=pic('shape-'+analysis.faceShape,'Face shape (estimate): '+analysis.faceShape[0].toUpperCase()+analysis.faceShape.slice(1));$('resultPics').innerHTML=h;}
-// Rough nearest-match on length, forehead and jaw widths relative to cheek width. Not calibrated.
-function faceShapeFor(lm,w,h){const d=(a,b)=>Math.hypot((lm[a].x-lm[b].x)*w,(lm[a].y-lm[b].y)*h),c=d(234,454);const v=[d(10,152)/c,d(103,332)/c,d(172,397)/c],spread=[.08,.04,.04];const shapes={oval:[1.30,.80,.77],round:[1.16,.80,.81],square:[1.17,.83,.86],oblong:[1.45,.80,.78],heart:[1.28,.86,.73],diamond:[1.30,.73,.73],triangle:[1.25,.74,.85]};return Object.entries(shapes).map(([n,s])=>[n,s.reduce((sum,x,i)=>sum+((v[i]-x)/spread[i])**2,0)]).sort((a,b)=>a[1]-b[1])[0][0];}
+// Nearest match to the seven reference drawings, measured with the same model. Rough estimate.
+function faceShapeFor(lm,w,h){const d=(a,b)=>Math.hypot((lm[a].x-lm[b].x)*w,(lm[a].y-lm[b].y)*h),c=d(234,454);const v=[d(10,152)/c,d(103,332)/c,d(172,397)/c],spread=[.04,.025,.025];const shapes={oval:[1.146,.688,.777],round:[1.084,.701,.818],square:[1.092,.700,.827],oblong:[1.202,.721,.791],heart:[1.160,.747,.769],diamond:[1.167,.725,.744],triangle:[1.139,.759,.760]};return Object.entries(shapes).map(([n,s])=>[n,s.reduce((sum,x,i)=>sum+((v[i]-x)/spread[i])**2,0)]).sort((a,b)=>a[1]-b[1])[0][0];}
 function revealScore(){goStage('reveal');showResultPics();if(analysis.score==null){$('revealScore').textContent='—';$('revealTier').textContent='UNAVAILABLE';$('revealNote').textContent='Not enough reliable landmarks to calculate a score. Retake the photo under better conditions.';return;}const target=analysis.score;let start=null;const duration=1450;function frame(ts){if(!start)start=ts;const t=Math.min(1,(ts-start)/duration),e=1-Math.pow(1-t,3),v=target*e;$('revealScore').textContent=v.toFixed(1);$('revealOrbit').style.background=`conic-gradient(from -90deg,#111 ${v/8*360}deg,#111 ${v/8*360}deg,#e5e5e5 ${v/8*360}deg)`;if(t<1)requestAnimationFrame(frame);}requestAnimationFrame(frame);$('revealTier').textContent=analysis.tier.toUpperCase();$('revealNote').textContent=`${analysis.carry} is your strongest estimate in this run. Tap below to explore the details.`;}
 $('choosePhoto').addEventListener('click',()=>$('photoInput').click());$('dropzone').addEventListener('click',e=>{if(e.target.id!=='choosePhoto'&&e.target.id!=='photoInput')$('photoInput').click();});$('dropzone').addEventListener('dragover',e=>{e.preventDefault();$('dropzone').classList.add('drag');});$('dropzone').addEventListener('dragleave',()=>$('dropzone').classList.remove('drag'));$('dropzone').addEventListener('drop',e=>{e.preventDefault();$('dropzone').classList.remove('drag');const f=e.dataTransfer.files?.[0];if(f){const dt=new DataTransfer();dt.items.add(f);$('photoInput').files=dt.files;$('photoInput').dispatchEvent(new Event('change'));}});
 $('startScan').addEventListener('click',()=>{if(selectedFile&&$('consent').checked){$('scanPhoto').src=selectedURL;$('scanCaption').textContent='Preparing your photo…';goStage('scan');$('analyzeBtn').click();}});
@@ -276,25 +276,25 @@ async function loadVision(){
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function avg(arr){return arr.reduce((a,b)=>a+b,0)/Math.max(1,arr.length)}
 function clamp(x,a=0,b=10){return Math.max(a,Math.min(b,x))}
-function analyzeLandmarks(lm){
- // MediaPipe Face Mesh landmark indices; normalized image coordinates.
- const faceWidth=dist(lm[234],lm[454]), faceHeight=dist(lm[10],lm[152]);
- const leftEye=dist(lm[33],lm[133]), rightEye=dist(lm[362],lm[263]);
- const eyeGap=dist(lm[133],lm[362]);
- const eyeRatio=eyeGap/Math.max(.001,(leftEye+rightEye)/2);
- const jawWidth=dist(lm[172],lm[397]), cheekWidth=dist(lm[234],lm[454]);
- const lowerHeight=dist(lm[1],lm[152]);
- const midline=(lm[234].x+lm[454].x)/2;const symmetryPairs=[[33,263],[133,362],[61,291],[127,356],[172,397]];
- const sym=avg(symmetryPairs.map(([a,b])=>{const x=lm[a],y=lm[b];const horizontal=Math.abs((x.x-midline)+(y.x-midline))/Math.max(.001,faceWidth);const vertical=Math.abs(x.y-y.y)/Math.max(.001,faceHeight);return clamp(1-(horizontal+vertical)*1.5,0,1);}));
- const widthHeight=faceWidth/Math.max(.001,faceHeight);
- const jawRatio=jawWidth/Math.max(.001,cheekWidth);
- const lowerRatio=lowerHeight/Math.max(.001,faceHeight);
- const midfaceRatio=dist(lm[10],lm[1])/Math.max(.001,faceHeight);
- const eyeScore=clamp(7.2-Math.abs(eyeRatio-.95)*3.2);
- const harmony=clamp(5.5+sym*3.5-Math.abs(widthHeight-.78)*3);
- const jaw=clamp(4.8+jawRatio*4.2-Math.abs(lowerRatio-.34)*3);
- const definition=clamp(5.8+jawRatio*2.5-Math.abs(widthHeight-.78)*2);
- return {definition,harmony,jaw,eye:eyeScore,symmetry:sym,widthHeight,jawRatio,eyeRatio,lowerRatio,midfaceRatio};
+function analyzeLandmarks(raw,imgW,imgH){
+ // Work in pixels so the photo's shape does not distort the ratios.
+ const lm=raw.map(p=>({x:p.x*imgW,y:p.y*imgH}));
+ const W=dist(lm[234],lm[454]),H=dist(lm[10],lm[152]);
+ const widthHeight=W/H;
+ const eyeRatio=dist(lm[133],lm[362])/((dist(lm[33],lm[133])+dist(lm[362],lm[263]))/2);
+ const jawRatio=dist(lm[172],lm[397])/W;
+ const lowerRatio=dist(lm[1],lm[152])/H;
+ const midfaceRatio=dist(lm[10],lm[1])/H;
+ const mouthNose=dist(lm[61],lm[291])/dist(lm[98],lm[327]);
+ // Left/right differences measured along the face's own axis, so head tilt matters less.
+ const ux=(lm[152].x-lm[10].x)/H,uy=(lm[152].y-lm[10].y)/H;
+ const side=i=>{const px=lm[i].x-lm[10].x,py=lm[i].y-lm[10].y;return [px*uy-py*ux,px*ux+py*uy];};
+ const asym=avg([[33,263],[133,362],[61,291],[127,356],[172,397]].map(([a,b])=>{const A=side(a),B=side(b);return (Math.abs(A[0]+B[0])+Math.abs(A[1]-B[1]))/W;}));
+ // 10 = on the target, falling off quickly. Targets are hand-picked, not validated.
+ const near=(v,t,tol)=>10*Math.exp(-0.5*((v-t)/tol)**2);
+ const sym=Math.exp(-asym/0.025);
+ const harmony=sym*10*0.6+near(lowerRatio,.42,.02)*0.2+near(mouthNose,1.55,.14)*0.2;
+ return {definition:near(widthHeight,.865,.045),harmony,jaw:near(jawRatio,.795,.032),eye:near(eyeRatio,1.02,.11),symmetry:sym,widthHeight,jawRatio,eyeRatio,lowerRatio,midfaceRatio};
 }
 function pixelObservations(img){
  const c=document.createElement("canvas"),ctx=c.getContext("2d",{willReadFrequently:true});
@@ -412,10 +412,10 @@ $("analyzeBtn").addEventListener("click",async()=>{
  try{
   const img=new Image();img.src=selectedURL;await img.decode();
   const pix=pixelObservations(img);const landmarker=await loadVision();let geo=null,faceShape=null;
-  if(landmarker){const res=landmarker.detect(img);if(res.faceLandmarks?.length){geo=analyzeLandmarks(res.faceLandmarks[0]);faceShape=faceShapeFor(res.faceLandmarks[0],img.naturalWidth,img.naturalHeight);}}
+  if(landmarker){const res=landmarker.detect(img);if(res.faceLandmarks?.length){geo=analyzeLandmarks(res.faceLandmarks[0],img.naturalWidth,img.naturalHeight);faceShape=faceShapeFor(res.faceLandmarks[0],img.naturalWidth,img.naturalHeight);}}
   let scores=[5.8,5.8,5.8,5.8,5.8,5.8,6.2],obs=[];
   if(geo){
-   scores=[geo.definition,geo.harmony,geo.jaw,geo.eye,5.8,5.8,6.2].map(v=>Math.max(0,v-2));
+   scores=[geo.definition,geo.harmony,geo.jaw,geo.eye,5.8,5.8,6.2];
    obs.push(`Estimated face width-to-height ratio: ${geo.widthHeight.toFixed(2)} (landmark-derived ratio; not a universal ideal).`);
    obs.push(`Estimated eye spacing ratio: ${geo.eyeRatio.toFixed(2)}.`);
    obs.push(`Approximate left-right landmark similarity: ${(geo.symmetry*100).toFixed(0)}%; pose and expression can affect this.`);
