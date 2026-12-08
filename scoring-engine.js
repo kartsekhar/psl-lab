@@ -21,9 +21,9 @@
     const weights=valid.map(f=>({key:f.key,weight:(base[f.key]||0)/total}));
     const mean=valid.reduce((s,f)=>s+f.score*(base[f.key]||0),0)/total;
     const weakest=Math.min(...valid.map(f=>f.score));
-    // Curve above 1 makes the scale harsher; raise the exponent (2) to be harsher still.
+    // Curve above 1 makes the scale harsher; raise the exponent (1.2) to be harsher still.
     const consistencyPenalty=0, coverageCap=8;
-    const score=displayedScore(1+6.5*Math.pow(clamp(mean/10,0,1),2));
+    const score=displayedScore(1+6.5*Math.pow(clamp(mean/10,0,1),1.2));
     return {score,confidence:'low',coverage:valid.length,weights,components:valid.map(f=>({key:f.key,raw:f.raw??null,normalizedScore:Math.round(f.score*10)/10,confidence:f.confidence||'low'})),mean:Math.round(mean*100)/100,consistencyPenalty:Math.round(consistencyPenalty*100)/100,coverageCap,limitations:['Experimental geometry heuristic; not calibrated to a representative population.','Only available landmark-derived geometry contributes. Skin, contrast, grooming, and real-world presentation are not measured.','Targets are hand-picked for entertainment, not validated.']};
   }
   function ceilingFor(current, prefs){
